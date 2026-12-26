@@ -1,6 +1,6 @@
 {
   "name": "namesave",
-  "version": "1.4.2",
+  "version": "1.5.1",
   "scripts": {
     "build": "esbuild engine.js --bundle --minify --outfile=extension/tf.min.js"
   },

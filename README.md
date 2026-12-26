@@ -13,11 +13,21 @@ NameSave gives generic downloads descriptive filenames in Chrome and Brave. It c
 
 For updates, replace the contents of the installed folder, reload NameSave on the Extensions page and reopen source tabs. The toolbar popup can pause renaming or turn off English OCR.
 
+## Gemini and speed
+
+Version 1.5.1 processes a Gemini preview when you hover over an image or open its menu. It matches the selected preview to a recent download in the chat. A Gemini page script signals temporary download links so NameSave can retain the image for up to 12 seconds. If the preview cannot be read directly, NameSave may request it again. Only Gemini previews on googleusercontent.com subdomains use signed-in browser credentials for that request.
+
+NameSave starts loading its local artwork model when Gemini opens. It allows about 2.4 seconds for Gemini filename suggestions and 1.8 seconds elsewhere. Gemini uses a subject or visible text. If neither is ready, the browser keeps the original name. A cold start can exceed the deadline. The website and browser may take additional time to prepare the file and open the dialog.
+
+In a signed-in Brave test, Gemini suggested app-icon.png for an app icon. The bundled [CLIP ViT-B/32 model](https://huggingface.co/Xenova/clip-vit-base-patch32/tree/6b7c523703ae26e39be4b03774966f8571c7f523/onnx) uses ONNX Runtime Web 1.20.1. Both licenses are included. The model adds about 100 MB unpacked and compares images with 119 local labels. It can miss subjects or assign a wrong label.
+
+To rebuild the label vectors, place tokenizer.json and the matching text_model_quantized.onnx renamed text.onnx beside make_labels.py. Install numpy, onnxruntime and tokenizers 0.21.4. Run the script from that directory and copy labels.json and labels.bin into extension/.
+
 ## What gets renamed
 
-Names that look generic, numeric or randomly generated are eligible. Descriptive filenames are typically left alone. NameSave preserves the file extension and lets the browser number duplicates. For images it checks object labels first, then prominent English text. A low-confidence result may use colors, orientation and dimensions. The label can be wrong, and preview dimensions can differ from the original.
+Names that look generic, numeric or randomly generated are eligible. Descriptive filenames are typically left alone. NameSave preserves the file extension and lets the browser number duplicates. For images it checks object labels first, then prominent English text. Outside Gemini a low-confidence result may use colors, orientation and dimensions. The label can be wrong, and preview dimensions can differ from the original.
 
-Text, Markdown and CSV downloads can use their first line. Some document and media downloads can use matching link text. If the image is unavailable, a file exceeds the size limit or the three-second suggestion window expires, the original name may remain.
+Text, Markdown and CSV downloads can use their first line. Some document and media downloads can use matching link text. If the image is unavailable, a file exceeds the size limit or the suggestion window expires, the original name may remain.
 
 ## Privacy and permissions
 
@@ -29,7 +39,22 @@ The controlled test opens temporary blob URLs in new tabs in a fresh headless Ch
 
 Install Python Playwright and its Chromium browser, then run `python test_tabs.py PATH_TO_DOG_JPG` with the [PyTorch example photo](https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg). The optional second argument sets milliseconds between image decode and download.
 
+Run `python test_gemini.py PATH_TO_DOG_JPG` for an intercepted offline Gemini-style fixture with temporary URLs and an unrelated second image. This does not test a signed-in Gemini session.
+
 ## Build and attribution
+
+The Rust WebAssembly component handles color extraction, subject confidence decisions and text-line thresholds. Chrome APIs, DOM integration and the bundled TensorFlow.js and Tesseract.js runtimes remain JavaScript-based.
+
+Build from the repository root with the Rust toolchain installed.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo test --manifest-path rust/Cargo.toml --lib
+cargo build --manifest-path rust/Cargo.toml --target wasm32-unknown-unknown --release
+node -e "require('fs').copyFileSync('rust/target/wasm32-unknown-unknown/release/namesave.wasm','extension/namesave.wasm')"
+node test_core.cjs
+```
+
 
 The extension folder runs as shipped. To rebuild the TensorFlow bundle from engine.js, run `npm ci` and `npm run build`. Keep the bundled model shards, OCR assets and WASM files with the extension.
 

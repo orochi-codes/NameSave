@@ -2,3 +2,4 @@
 *.bin binary
 *.gz binary
 *.png binary
+*.onnx binary
